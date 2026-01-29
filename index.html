@@ -1,31 +1,138 @@
-<script type="module">
-    import * as THREE from 'https://cdn.skypack.dev/three@0.160.0';
-    import { GLTFLoader } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-    import { OrbitControls } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-    import { CSS2DRenderer, CSS2DObject } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/renderers/CSS2DRenderer.js';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Interactive Ball Menu</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: radial-gradient(circle, #2c3e50, #000); }
+        #status { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: white; font-family: sans-serif; text-align: center; pointer-events: none;
+        }
+        /* Menu Items Styling */
+        .menu-label {
+            color: black;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 14px;
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+            transition: 0.3s;
+        }
+        .menu-label:hover {
+            background: #ff0000;
+            color: white;
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body>
 
-    // ... (Scene Setup wahi rahega) ...
+    <div id="status">Engine Starting...</div>
 
-    const loader = new GLTFLoader();
-    
-    // AB HUM LOCAL FILE USE KAR RAHE HAIN
-    const ballURL = './ball.glb'; 
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
 
-    loader.load(ballURL, (gltf) => {
-        const ball = gltf.scene;
-        scene.add(ball);
-        
-        // Labels positioning
-        createLabel('BIO', {x: 1.2, y: 0.5, z: 0}, ball);
-        createLabel('TEAM', {x: -1.2, y: 0.5, z: 0}, ball);
-        createLabel('TRAINING', {x: 0, y: 1.2, z: 0}, ball);
-        // ... baki labels add karein
-        
-        document.getElementById('status').style.display = 'none';
-    }, undefined, (error) => {
-        console.error("Local file not found!", error);
-        document.getElementById('status').innerHTML = "Error: ball.glb file folder mein nahi mili!";
-    });
-    
-    // ... (Animate function wahi rahega) ...
-</script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        const statusLabel = document.getElementById('status');
+
+        // 1. Setup Scene
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 6);
+
+        // 2. Renderers
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.style.position = 'absolute';
+        labelRenderer.style.top = '0px';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // 3. Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 2));
+        const light = new THREE.DirectionalLight(0xffffff, 2);
+        light.position.set(5, 5, 5);
+        scene.add(light);
+
+        // 4. Controls
+        const controls = new OrbitControls(camera, labelRenderer.domElement);
+        controls.enableDamping = true;
+
+        // 5. Helper for Labels
+        function addMenu(text, x, y, z, parent) {
+            const div = document.createElement('div');
+            div.className = 'menu-label';
+            div.textContent = text;
+            div.onclick = () => alert(text + " Section Selected");
+            const label = new CSS2DObject(div);
+            label.position.set(x, y, z);
+            parent.add(label);
+        }
+
+        // 6. Load Model
+        const loader = new GLTFLoader();
+        // Updated GitHub Link
+        const modelURL = 'https://raw.githubusercontent.com/sharmasachin200101-glitch/my-3d-assets/main/ball.glb';
+
+        statusLabel.innerText = "Downloading Ball (0%)...";
+
+        loader.load(modelURL, (gltf) => {
+            const ball = gltf.scene;
+            scene.add(ball);
+            
+            // Adding Menus at Surface Positions
+            addMenu('BIO', 1.8, 0, 0, ball);
+            addMenu('TEAM', -1.8, 0, 0, ball);
+            addMenu('TRAINING', 0, 1.8, 0, ball);
+            addMenu('MATCHES', 0, -1.8, 0, ball);
+            addMenu('TROPHY', 0, 0, 1.8, ball);
+            addMenu('CONTACT', 0, 0, -1.8, ball);
+
+            statusLabel.style.display = 'none';
+        }, 
+        (xhr) => {
+            const p = (xhr.loaded / xhr.total * 100).toFixed(0);
+            statusLabel.innerText = `Loading: ${p}%`;
+        }, 
+        (err) => {
+            console.error(err);
+            statusLabel.innerHTML = "Error: File load nahi ho saki.<br>Console (F12) check karein.";
+        });
+
+        // 7. Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
