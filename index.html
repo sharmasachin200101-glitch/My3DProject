@@ -1,0 +1,31 @@
+<script type="module">
+    import * as THREE from 'https://cdn.skypack.dev/three@0.160.0';
+    import { GLTFLoader } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'https://cdn.skypack.dev/three@0.160.0/examples/jsm/renderers/CSS2DRenderer.js';
+
+    // ... (Scene Setup wahi rahega) ...
+
+    const loader = new GLTFLoader();
+    
+    // AB HUM LOCAL FILE USE KAR RAHE HAIN
+    const ballURL = './ball.glb'; 
+
+    loader.load(ballURL, (gltf) => {
+        const ball = gltf.scene;
+        scene.add(ball);
+        
+        // Labels positioning
+        createLabel('BIO', {x: 1.2, y: 0.5, z: 0}, ball);
+        createLabel('TEAM', {x: -1.2, y: 0.5, z: 0}, ball);
+        createLabel('TRAINING', {x: 0, y: 1.2, z: 0}, ball);
+        // ... baki labels add karein
+        
+        document.getElementById('status').style.display = 'none';
+    }, undefined, (error) => {
+        console.error("Local file not found!", error);
+        document.getElementById('status').innerHTML = "Error: ball.glb file folder mein nahi mili!";
+    });
+    
+    // ... (Animate function wahi rahega) ...
+</script>
